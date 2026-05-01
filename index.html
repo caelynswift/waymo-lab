@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waymo Strategy Analysis — Caelyn Swift</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap');
+
+  :root {
+    --green:       #00BFA5;
+    --green-light: #E0F7F4;
+    --green-mid:   #00A896;
+    --charcoal:    #1C2B36;
+    --body:        #2D3D47;
+    --muted:       #607D8B;
+    --bg:          #FFFFFF;
+    --surface:     #F7F9FA;
+    --border:      #E0E8EC;
+    --serif: 'DM Serif Display', Georgia, serif;
+    --sans:  'DM Sans', 'Helvetica Neue', Helvetica, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--body);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── HEADER ── */
+  .site-header {
+    background: var(--charcoal);
+    color: white;
+    padding: 72px 0 64px;
+    position: relative;
+    overflow: hidden;
+  }
+  .site-header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -80px;
+    width: 420px; height: 420px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,191,165,0.14) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--green) 0%, transparent 55%);
+  }
+
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  .eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 24px; height: 2px;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+
+  .site-header h1 {
+    font-family: var(--serif);
+    font-size: clamp(26px, 5vw, 40px);
+    font-weight: 400;
+    line-height: 1.2;
+    color: #fff;
+    margin-bottom: 24px;
+    max-width: 660px;
+  }
+  .site-header h1 em {
+    font-style: italic;
+    color: var(--green);
+  }
+
+  .intro-text {
+    font-size: 15.5px;
+    line-height: 1.78;
+    color: rgba(255,255,255,0.70);
+    max-width: 580px;
+    font-weight: 300;
+  }
+
+  /* ── SITUATION ── */
+  .situation {
+    background: var(--green-light);
+    border-left: 4px solid var(--green);
+    padding: 36px 44px;
+    margin: 56px 0;
+    border-radius: 0 8px 8px 0;
+  }
+  .situation-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green-mid);
+    margin-bottom: 14px;
+  }
+  .situation p {
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.65;
+    color: var(--charcoal);
+    font-style: italic;
+  }
+
+  /* ── MAIN ── */
+  main { padding: 0 0 80px; }
+
+  /* ── STEPS ── */
+  .step {
+    padding: 64px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .step:last-of-type { border-bottom: none; }
+
+  .step-number {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .step-number::before {
+    content: '';
+    display: inline-block;
+    width: 16px; height: 2px;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+
+  .step h2 {
+    font-family: var(--serif);
+    font-size: clamp(22px, 3.5vw, 29px);
+    font-weight: 400;
+    color: var(--charcoal);
+    margin-bottom: 26px;
+    line-height: 1.25;
+  }
+
+  .step p {
+    margin-bottom: 18px;
+    font-size: 15.5px;
+    line-height: 1.78;
+    color: var(--body);
+  }
+  .step p:last-of-type { margin-bottom: 0; }
+
+  /* ── ARTIFACT ── */
+  .artifact {
+    margin: 36px 0 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--green);
+    border-radius: 0 0 8px 8px;
+  }
+  .artifact-label {
+    background: var(--charcoal);
+    color: rgba(255,255,255,0.55);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 10px 22px;
+  }
+  .artifact-body {
+    padding: 28px 32px;
+    font-size: 14.5px;
+    line-height: 1.78;
+    color: var(--body);
+    white-space: pre-wrap;
+    font-family: var(--sans);
+  }
+  .artifact-body strong {
+    color: var(--charcoal);
+    font-weight: 600;
+  }
+
+  .attribution {
+    font-size: 12px;
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 10px;
+    padding-left: 2px;
+  }
+
+  /* ── WHAT I LEARNED ── */
+  .learnings {
+    background: var(--charcoal);
+    color: white;
+    padding: 64px 0;
+  }
+  .learnings h2 {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 400;
+    color: white;
+    margin-bottom: 36px;
+  }
+  .learnings ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .learnings li {
+    display: flex;
+    gap: 16px;
+    font-size: 15px;
+    line-height: 1.72;
+    color: rgba(255,255,255,0.76);
+  }
+  .learnings li::before {
+    content: '→';
+    color: var(--green);
+    font-size: 14px;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+  .learnings li strong { color: #fff; font-weight: 600; }
+
+  /* ── CONTACT ── */
+  .contact {
+    padding: 56px 0 64px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+  }
+  .contact h2 {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--charcoal);
+    margin-bottom: 8px;
+  }
+  .contact p {
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 24px;
+  }
+  .contact-link {
+    display: inline-block;
+    background: var(--green);
+    color: white;
+    text-decoration: none;
+    padding: 12px 32px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .contact-name {
+    font-family: var(--serif);
+    font-size: 18px;
+    color: var(--charcoal);
+    margin-top: 28px;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .container { padding: 0 20px; }
+    .site-header { padding: 52px 0 48px; }
+    .situation { padding: 26px 22px; }
+    .step { padding: 44px 0; }
+    .artifact-body { padding: 20px 18px; }
+    .learnings { padding: 48px 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header class="site-header">
+  <div class="container">
+    <div class="eyebrow">Strategy Case Study</div>
+    <h1>Caelyn Swift — <em>Waymo Strategy Analysis:</em><br>A Case Study in Applied AI Decision-Making</h1>
+    <p class="intro-text">Over six structured steps, I completed a multi-step simulated strategy-analyst assignment at Waymo — moving from foundational AI concepts through data strategy, reinforcement learning, and competitive analysis, and arriving at a city-launch recommendation grounded in perception readiness, world model investment, and social-license risk.</p>
+  </div>
+</header>
+
+<!-- ══ MAIN ══ -->
+<main>
+<div class="container">
+
+  <!-- SITUATION -->
+  <div class="situation">
+    <div class="situation-label">The Situation</div>
+    <p>Two weeks ago in Austin, Texas, a Waymo car hesitated for 14 seconds at an unprotected left turn. No safety issue — but the rider gave it a 2-star review and tweeted. Engineering flagged it as both a perception problem and a planner problem. The VP of Strategy asked me to figure out what that meant, and to recommend which city Waymo should launch in next.</p>
+  </div>
+
+  <!-- ══ STEP 1 ══ -->
+  <section class="step">
+    <div class="step-number">Step 01</div>
+    <h2>Deep Learning Basics</h2>
+    <p>I started by training a small neural network by hand — labeling images as "cat" or "not cat" and watching the network's feature weights shift with each new labeled example. The exercise made the abstraction concrete: a neural network is not magic, it is iteration. It begins knowing nothing and adjusts itself, one example at a time, until the patterns it has seen become reliable predictors for patterns it hasn't. The key insight was that the quality of what the network learns is entirely dependent on the quality and diversity of what it's shown.</p>
+    <p>Two additional concepts sharpened the picture. A four-stage visualization of a convolutional neural network (CNN) processing a pedestrian image showed how understanding is built layer by layer — from raw pixels, to edges, to body parts, to a confident object classification. And a long-tail frequency chart made the hardest strategic point: a handful of common driving scenarios dominate real-world mileage, while thousands of rare scenarios — costumed pedestrians, wheelchair users, murals painted on truck sides — together represent the edge cases most likely to cause AI failure. A model trained only on what it encounters most is structurally blind to what matters most.</p>
+  </section>
+
+  <!-- ══ STEP 2 ══ -->
+  <section class="step">
+    <div class="step-number">Step 02</div>
+    <h2>Deep Learning at Waymo — Dataset Evaluation</h2>
+    <p>I played the role of a Waymo ML analyst evaluating three training-dataset vendors: Dataset A ("Easy Miles" — sunny Phoenix daylight frames, $100M), Dataset B ("Balanced" — mixed conditions, $180M), and Dataset C ("Edge-Case Heavy" — rare scenarios weighted, $300M). I trained a simulated perception network on each and observed how accuracy diverged on routine versus edge-case test scenes. Dataset A performed well on common frames and failed predictably on everything the long tail could throw at it; Dataset C cost the most but produced the perception model most likely to survive real-world deployment.</p>
+    <p>After selecting Dataset C, I drafted the following CFO-facing email defending the investment decision in business terms — connecting the data choice to safety record, regulatory risk, and competitive positioning without relying on technical language.</p>
+
+    <div class="artifact">
+      <div class="artifact-label">Artifact — CFO Email: Dataset Investment Defense</div>
+      <div class="artifact-body"><strong>Subject: Training Data Investment: Recommending Dataset C ($300M)</strong>
+
+Hi Steve Fieler,
+
+I'm recommending we invest in Dataset C, the Edge-Case Heavy package at $300M.
+
+Three reasons this is the right call for Waymo right now:
+
+1. Safety record is our moat. Our valuation and regulatory standing rest on an unblemished safety narrative. Edge-case coverage is precisely where incidents happen — and where our competitors are most exposed.
+
+2. Regulatory tailwinds favor this now. As NHTSA and state regulators tighten AV oversight, demonstrating rare-scenario competency will become a licensing requirement. Getting ahead of this is cheaper than retrofitting later.
+
+3. Competitive differentiation. Dataset C widens the capability gap against players who are cutting corners on training data. That gap is hard to close quickly.
+
+The tradeoff I'm explicitly accepting: higher upfront cost with uncertain ROI on rare-scenario coverage. This is a risk we should own consciously — but given Waymo's positioning, underinvesting in safety data carries far greater downside.
+
+Happy to walk through the full analysis.
+
+Caelyn Swift</div>
+    </div>
+    <p class="attribution">Drafted with Claude and edited for voice and accuracy.</p>
+  </section>
+
+  <!-- ══ STEP 3 ══ -->
+  <section class="step">
+    <div class="step-number">Step 03</div>
+    <h2>World Models — Simulation as Strategic Moat</h2>
+    <p>In Step 3, I explored how Waymo uses a world model — an AI trained on reality that can generate driving scenarios never recorded in the physical world — to directly attack the long-tail problem identified in Step 1. I built rare scenarios by composing four ingredients (weather, time of day, road actors, and wildcards) and observed how the world model assembles them from learned physical knowledge rather than recorded footage. The mileage comparison was striking: one of my scenarios would require 240 real-world miles to encounter naturally. The world model generated it in seconds.</p>
+    <p>I then examined the strategic implications against Tesla's fleet-first approach. Tesla collects data passively from millions of vehicles; Waymo can target the specific rare scenarios its system is weakest on. Those are fundamentally different strategies with fundamentally different compounding properties. I drafted the following internal brief arguing that world model investment is a compounding strategic asset — not an R&D line item to be trimmed when margins tighten.</p>
+
+    <div class="artifact">
+      <div class="artifact-label">Artifact — Internal Brief: World Model Investment Defense</div>
+      <div class="artifact-body"><strong>TO:</strong> Ryan McNamara
+<strong>FROM:</strong> Caelyn Swift
+<strong>RE:</strong> World Model Simulation — Strategic Moat, Not R&D Overhead
+
+The core advantage of our world model is not speed — it's coverage. Fleet driving is fundamentally passive: you encounter what reality serves you. Simulation is generative: we compose exactly the scenarios that matter, on demand.
+
+Consider scenario two from our analysis — children hidden behind a parked truck in heavy rain. That situation requires roughly 60 miles of real-world driving to encounter naturally, and cannot be reliably staged. Our world model constructed it in seconds by combining elements it had learned independently: occlusion, precipitation, unpredictable pedestrian behavior. That compositionality is the moat.
+
+Tesla's fleet volume is a genuine competitive pressure — but raw miles are not sufficient. The long tail of rare, high-stakes scenarios is precisely where safety performance is determined, and where passive data collection is structurally inefficient. Tesla's volume advantage becomes a world model advantage only if they build comparable generative infrastructure on top of it. They have not.
+
+If we deprioritize simulation investment, we revert to reactive training — waiting for the real world to surface edge cases instead of systematically eliminating them. That's not a cost saving. It's ceding the long tail.
+
+Caelyn Swift</div>
+    </div>
+    <p class="attribution">Drafted with Claude and edited for voice and accuracy.</p>
+  </section>
+
+  <!-- ══ STEP 4 ══ -->
+  <section class="step">
+    <div class="step-number">Step 04</div>
+    <h2>Planning with Reinforcement Learning — Reward Function Design</h2>
+    <p>Step 4 moved from perception to planning. I designed a reward function to teach Waymo's planner how to handle the Austin-style unprotected left turn that started this case. The simulator gave me four parameters — one reward (completing a turn: +10) and three penalties (collision: 10 points, close call: 6 points, wait time: 4 points per second) — with a 20-point penalty budget that forced real tradeoffs. Setting the close-call penalty high relative to wait time structurally biased the planner toward caution in ambiguous gaps, particularly near pedestrians. That was a deliberate choice, not a default.</p>
+    <p>After 1,000 simulated training attempts, I evaluated a 300-attempt held-out test set against three defensibility bars: at least 285 successful turns, no more than one collision, and average wait under 8 seconds. All three were met. The paragraph below was drafted for Waymo's safety board — it names each bar, states the result, and owns the tradeoff explicitly.</p>
+
+    <div class="artifact">
+      <div class="artifact-label">Artifact — Safety Board Defense: Reward Function</div>
+      <div class="artifact-body">The reward function was evaluated against three performance bars on a 300-attempt test set: a success rate of at least 285 completed turns, no more than one collision, and an average wait time under eight seconds. All three were met. The policy completed 286 turns, recorded zero collisions, and averaged six seconds of wait time per attempt. The tradeoff explicitly accepted in the penalty design was a bias toward hesitation in pedestrian interactions. By weighting the close-call penalty at six points — second only to the ten-point collision penalty — the function structurally discourages the policy from pressing into ambiguous gaps near pedestrians, at the cost of some throughput efficiency. This means the policy will occasionally wait longer than strictly necessary when a pedestrian is present but not an immediate hazard. That conservatism was a deliberate design choice: in the context of Austin-style left-turn scenarios, where pedestrian trajectory uncertainty is high, we judged that a slower turn is the correct failure mode. The wait-time result of six seconds, comfortably inside the eight-second threshold, confirms the policy remains operationally viable without requiring the planner to take risks the safety board would not sanction.</div>
+    </div>
+    <p class="attribution">Drafted with Claude and edited for voice and accuracy.</p>
+  </section>
+
+  <!-- ══ STEP 5 ══ -->
+  <section class="step">
+    <div class="step-number">Step 05</div>
+    <h2>Data Strategy &amp; the AI Business</h2>
+    <p>Step 5 shifted from technical execution to business strategy. I studied the contrast between Waymo's simulation-first data approach and Tesla's fleet-first model, then learned three questions for evaluating any AI company's competitive durability: Where does the data come from? Does the pipeline compound — or is it a one-time purchase? And can a well-funded competitor replicate it? I allocated a $1B Waymo data budget across five categories (fleet 25%, simulation 35%, labelers 15%, sensors 20%, partnerships 5%) and examined how those choices interact with the competitive landscape.</p>
+    <p>To test whether I'd actually internalized the framework, I applied the three questions to Spotify — an AI company whose data moat is structurally different from Waymo's but equally instructive about what makes a pipeline durable versus vulnerable.</p>
+
+    <div class="artifact">
+      <div class="artifact-label">Artifact — Data Moat Analysis: Spotify</div>
+      <div class="artifact-body"><strong>Question 1: Where does Spotify's data come from?</strong>
+Spotify's data originates from two interlocked sources: explicit signals (saves, playlist adds, skips, replays, search queries) and implicit behavioral signals (how long you let a song run before switching, what you play at 2am vs. your commute, how your taste shifts after a breakup or a workout). Critically, this isn't just listening data — it's contextual listening data, tied to time of day, device, geography, and what Spotify calls "moments" (focus, sleep, party). They also ingest creator-side data: how tracks perform across demographic cohorts, which 30-second segment causes drop-off, and how podcast episode completion rates vary by topic.
+
+<strong>Question 2: Does the pipeline compound, or is it one-shot?</strong>
+It compounds aggressively. Every recommendation Spotify serves is itself a data collection event — if the algorithm suggests an obscure Brazilian funk track and you replay it three times, that signal feeds back into the model within hours. The pipeline has a flywheel structure: better recommendations → more engagement → more behavioral signal → better recommendations. Podcasts and audiobooks added new compounding layers, because completion and chapter-skip data trains the content recommendation engine on long-form listening behavior, a dataset nobody else has at scale. Spotify's "Daylist" product — playlists that update multiple times daily based on micro-moods — is essentially a live experiment engine that generates labeled behavioral data continuously.
+
+<strong>Question 3: Can a competitor replicate it with money alone?</strong>
+No, and this is the crux of the moat. Apple Music has comparable catalog depth and could outspend Spotify on infrastructure. But Apple's user base skews toward passive listening — they don't build playlists obsessively, don't engage with Discover Weekly the way Spotify users do, and the behavioral loop is shallower. You cannot buy 15 years of micro-interaction data. A new entrant would need to simultaneously acquire users, change their listening habits toward active engagement, and wait years for the dataset to mature — all while Spotify's model continues improving. The data isn't just large; it's shaped by a specific product culture that competitors haven't replicated.
+
+<strong>Verdict:</strong> Strong moat — Spotify's data advantage is structural, not just volumetric; it compounds through product design, and the behavioral depth required to replicate it cannot be purchased, only grown.</div>
+    </div>
+    <p class="attribution">Drafted with Claude and edited for voice and accuracy.</p>
+  </section>
+
+  <!-- ══ STEP 6 ══ -->
+  <section class="step">
+    <div class="step-number">Step 06</div>
+    <h2>The Recommendation — Seattle as City #5</h2>
+    <p>The final step brought everything together. I analyzed three real-world Waymo social-license incidents — protest "coning" in San Francisco, a blocked fire truck in Austin, taxi-union opposition in Miami — and developed response strategies for each. I then weighed the social-license environment in four candidate cities (Miami, Seattle, Atlanta, New York) against what I'd learned about perception readiness, world model investment requirements, planner behavior, and data-moat growth. My recommendation: Seattle.</p>
+    <p>Seattle's persistent rain, steep topography, and strong transit union presence make it technically demanding and politically complex — exactly the conditions that produce the most durable competitive advantage if navigated correctly. The memo below was written for Ryan McNamara, VP of Strategy.</p>
+
+    <div class="artifact">
+      <div class="artifact-label">Artifact — VP Memo: City #5 Launch Recommendation</div>
+      <div class="artifact-body"><strong>TO:</strong> Ryan McNamara
+<strong>FROM:</strong> Caelyn Swift
+<strong>RE:</strong> City #5 Launch Recommendation — Seattle, WA
+
+<strong>Recommendation</strong>
+Waymo should launch its fifth commercial robotaxi market in Seattle. The city's combination of technically demanding conditions, strong transit infrastructure, and a policy environment open to AV partnerships makes it the highest-return opportunity available to us now. Launching Seattle also advances a data moat strategy no competitor can replicate on fleet miles alone.
+
+<strong>1. Tech Readiness: The Hard Conditions Are the Point</strong>
+Seattle's persistent rain, steep topography, and black-ice risk are exactly the edge cases our perception model needs to harden against. Our Dataset C investment — weighted toward rare, high-difficulty scenarios — is purpose-built for this environment. Simulation has already generated the black-ice-plus-steep-grade scenarios Seattle will demand in the real world. We are not launching into conditions we haven't trained for; we are deploying into conditions our world model was specifically designed to stress-test.
+
+<strong>2. Data Moat: Seattle Grows an Advantage Competitors Can't Buy</strong>
+Every mile driven in Seattle generates labeled perception data — rain occlusion, hill-grade braking, low-visibility crosswalk behavior — that does not exist in Phoenix, San Francisco, or Austin. Our budget allocation (35% to simulation, 25% to fleet, 20% to sensors) is calibrated to turn that real-world signal into compounding model improvement. A rival who raises $2B can buy hardware and labelers. They cannot buy the feedback loop between Seattle's streets and a world model that already understands them.
+
+<strong>3. Social License: Engage Labor First, Let Accessibility Win the Narrative</strong>
+ATU Local 587 is our highest-priority stakeholder — not because they are the most sympathetic audience, but because unmanaged union opposition is the fastest path to a permitting freeze. Our concrete anchor commitment is guaranteed accessible vehicle availability — wheelchair-accessible, low-floor — from day one. Waymo's own 100M-mile dataset shows roughly 3.5× fewer injury-producing crashes than human drivers. The honest question is not "is Waymo safe?" but "compared to whom?"
+
+<strong>Risk Explicitly Accepted</strong>
+Seattle's world model simulation requirements are heavier than any prior launch city. Mitigation: phased rollout beginning in Capitol Hill and South Lake Union, expanding only after 10,000 operational hours of validated performance data.
+
+<strong>What I'd Watch in the First 6 Months</strong>
+Safety margin vs. baseline · ATU posture · Accessible vehicle utilization · World model feedback loop cycle time</div>
+    </div>
+    <p class="attribution">Drafted with Claude and edited for voice and accuracy.</p>
+  </section>
+
+</div>
+</main>
+
+<!-- ══ WHAT I LEARNED ══ -->
+<section class="learnings">
+  <div class="container">
+    <h2>What I Can Now Apply to Any AI Company</h2>
+    <ul>
+      <li><strong>The long-tail problem:</strong> AI models are only as good as their edge-case coverage. The scenarios most likely to cause failure are, by definition, the ones least represented in standard training data — and closing that gap is both a technical and a business strategy problem.</li>
+      <li><strong>World models and transfer learning:</strong> The most durable AI advantage is not the size of a dataset but the generative capacity built on top of it. A world model that can compose novel scenarios from learned physical knowledge is a compounding asset; a one-time dataset purchase is not.</li>
+      <li><strong>The alignment problem in practice:</strong> Reward function design is not an engineering detail — it encodes organizational values. The penalty weights I chose expressed a judgment about what kind of failure mode is acceptable. Every AI system making decisions has a reward function, explicit or implicit.</li>
+      <li><strong>The data moat framework:</strong> Three questions — source, compounding, replicability — can evaluate the competitive durability of any AI company's data strategy. Volume alone is not a moat. The structure of the feedback loop is what matters.</li>
+      <li><strong>Social license as a strategic variable:</strong> Technical readiness is necessary but not sufficient for an AI deployment. The stakeholders most likely to block a launch are rarely the ones most visible in the press. Mapping and sequencing community engagement is as important as the model performance metrics.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ══ CONTACT ══ -->
+<section class="contact">
+  <div class="container">
+    <h2>Get in Touch</h2>
+    <p>Open to strategy, product, and AI business roles.</p>
+    <a href="mailto:swiftc4@wwu.edu" class="contact-link">swiftc4@wwu.edu</a>
+    <p class="contact-name">Caelyn Swift</p>
+  </div>
+</section>
+
+</body>
+</html>
